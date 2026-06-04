@@ -110,11 +110,18 @@ def build_word(df: pd.DataFrame, output_path: str,
             tblBorders.append(el)
         tblPr.append(tblBorders)
 
-        # Set column widths
-        col_width = Cm((21 - 3) / COLS_PER_ROW)   # page content width ÷ cols
+        # Set column widths — calculated from actual cols used this run
+        page_content_cm = 21 - 3          # A4 width minus margins
+        col_width_cm    = page_content_cm / COLS_PER_ROW
+        col_width       = Cm(col_width_cm)
         for col in table.columns:
             for cell in col.cells:
                 cell.width = col_width
+
+        # Barcode image must fit inside the cell with a small side margin
+        cell_margin_in = 0.15                                          # padding each side
+        max_barcode_w  = col_width_cm / 2.54 - cell_margin_in * 2    # cm → inches
+        barcode_w      = min(BARCODE_W_IN, max_barcode_w)
 
         title_row   = table.rows[0]   # row 0: A+C title (top)
         barcode_row = table.rows[1]   # row 1: barcode image (middle)
@@ -151,7 +158,7 @@ def build_word(df: pd.DataFrame, output_path: str,
                 try:
                     img_buf = generate_barcode_image(col_b)
                     run = bc_para.add_run()
-                    run.add_picture(img_buf, width=Inches(BARCODE_W_IN))
+                    run.add_picture(img_buf, width=Inches(barcode_w))
                 except Exception as e:
                     bc_para.add_run(f"[ERR: {col_b}]")
             else:
